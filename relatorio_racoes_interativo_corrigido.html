@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>A Revolução na Análise de Rações | Relatório Interativo</title>
+  <!-- Mantém CDNs para estilo, mas com fallback funcional sem internet -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Fallbacks e ajustes locais */
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif; background-color: #FDFBF8; }
+    .chart-container { position: relative; width: 100%; max-width: 800px; margin-left: auto; margin-right: auto; height: 300px; max-height: 450px; }
+    @media (min-width: 768px){ .chart-container{ height: 400px; } }
+    .fade-in { opacity: 0; transform: translateY(20px); transition: opacity .6s ease-out, transform .6s ease-out; }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+    .nav-link { transition: color .3s, border-bottom-color .3s; }
+    .interactive-button.active { background-color: #047857; color: #fff; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+    .param-card { transition: all .3s ease-in-out; border-width: 2px; }
+    .param-card.active { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,.15); transform: translateY(-2px); }
+    .side-nav-link { transition: all .3s ease; }
+    .side-nav-link.active { color: #047857; transform: translateX(5px); font-weight: 700; }
+    #hsi-simulation .hsi-overlay { opacity: 0; transition: opacity .4s ease-in-out; }
+    #hsi-simulation:hover .hsi-overlay { opacity: 1; }
+    .loader { border: 4px solid #f3f3f3; border-top: 4px solid #059669; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg);} 100% { transform: rotate(360deg);} }
+    .analysis-step { opacity: 0; transition: opacity .5s ease-in-out; }
+    .ingredient-pill { cursor: pointer; transition: all .2s; }
+    /* Aviso visual se Tailwind não carregou */
+    html:not(:has(link[href*="tailwind"], script[src*="tailwind"])) .tw-warning { display:block; }
+    .tw-warning { display:none; background:#fff3cd; color:#664d03; border:1px solid #ffe69c; padding:.5rem .75rem; border-radius:.5rem; font-size:.875rem; }
+  </style>
+</head>
+<body class="text-gray-800">
+  <noscript><div class="tw-warning">Ative o JavaScript para a experiência completa.</div></noscript>
+
+  <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+    <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+      <h1 class="text-xl font-bold text-teal-800">Análise de Rações 4.0</h1>
+      <div class="hidden lg:flex space-x-6 text-sm">
+        <a href="#hero" class="nav-link text-gray-600 hover:text-teal-700">Início</a>
+        <a href="#desafio" class="nav-link text-gray-600 hover:text-teal-700">O Desafio</a>
+        <a href="#nir" class="nav-link text-gray-600 hover:text-teal-700">A Revolução NIR</a>
+        <a href="#quimiometria-hub" class="nav-link text-gray-600 hover:text-teal-700">Quimiometria</a>
+        <a href="#gemini-formulator" class="nav-link text-gray-600 hover:text-teal-700">Assistente IA</a>
+        <a href="#impacto" class="nav-link text-gray-600 hover:text-teal-700">Impacto</a>
+      </div>
+      <button id="mobile-menu-button" class="lg:hidden text-gray-700 focus:outline-none" aria-label="Abrir menu">
+        <span class="text-2xl">☰</span>
+      </button>
+    </nav>
+    <div id="mobile-menu" class="hidden lg:hidden bg-white px-6 pb-4">
+      <a href="#hero" class="block py-2 text-gray-600 hover:text-teal-700">Início</a>
+      <a href="#desafio" class="block py-2 text-gray-600 hover:text-teal-700">O Desafio</a>
+      <a href="#nir" class="block py-2 text-gray-600 hover:text-teal-700">A Revolução NIR</a>
+      <a href="#quimiometria-hub" class="block py-2 text-gray-600 hover:text-teal-700">Quimiometria</a>
+      <a href="#ia-avancada" class="block py-2 text-gray-600 hover:text-teal-700">IA Avançada</a>
+      <a href="#gemini-formulator" class="block py-2 text-gray-600 hover:text-teal-700">Assistente IA</a>
+      <a href="#hsi" class="block py-2 text-gray-600 hover:text-teal-700">O Próximo Nível</a>
+      <a href="#implementacao" class="block py-2 text-gray-600 hover:text-teal-700">Guia de Implementação</a>
+      <a href="#calculadora" class="block py-2 text-gray-600 hover:text-teal-700">Análise de ROI</a>
+      <a href="#impacto" class="block py-2 text-gray-600 hover:text-teal-700">Impacto</a>
+    </div>
+  </header>
+
+  <div class="fixed left-0 top-1/2 -translate-y-1/2 z-40 hidden xl:block">
+    <nav id="side-nav" class="flex flex-col space-y-2 pl-4 pr-2 py-2 border-r">
+      <a href="#hero" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Início</a>
+      <a href="#desafio" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Desafio</a>
+      <a href="#nir" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">NIR</a>
+      <a href="#quimiometria-hub" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Quimiometria</a>
+      <a href="#ia-avancada" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">IA Avançada</a>
+      <a href="#explorador" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Explorador</a>
+      <a href="#gemini-formulator" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Assistente IA</a>
+      <a href="#hsi" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">HSI</a>
+      <a href="#instrumental" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Instrumental</a>
+      <a href="#implementacao" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Implementação</a>
+      <a href="#rotina" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Rotina</a>
+      <a href="#calculadora" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">ROI</a>
+      <a href="#impacto" class="side-nav-link text-xs text-gray-500 hover:text-teal-700">Impacto</a>
+    </nav>
+  </div>
+
+  <main class="container mx-auto px-6 py-12">
+    <section id="hero" class="text-center my-16 fade-in observable">
+      <h2 class="text-4xl md:text-6xl font-extrabold text-teal-900 leading-tight">Inovações em Análises de Rações</h2>
+      <p class="mt-4 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">Uma Apresentação Interativa sobre NIR, HSI e o Futuro da Qualidade com Inteligência Artificial</p>
+      <div class="mt-8 inline-block bg-white p-6 rounded-lg shadow-md border border-gray-200 text-left">
+        <h3 class="font-bold text-lg text-gray-800">Apresentado por:</h3>
+        <p class="text-teal-800 font-semibold mt-1">Guilherme Post Sabin</p>
+        <p class="text-sm text-gray-600">Consultor do MAPA e Especialista em Quimiometria Aplicada</p>
+      </div>
+    </section>
+
+    <section id="desafio" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-amber-600">O Ponto de Partida</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">O Paradigma da Reação</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Por décadas, a análise de rações dependeu de métodos precisos, porém lentos e custosos. Essa abordagem reativa criava um gargalo, onde decisões críticas eram tomadas com base em informações defasadas, e riscos podiam passar despercebidos.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8 text-center">
+        <div class="bg-white p-6 rounded-lg shadow-md border border-amber-200">
+          <div class="text-4xl mb-4">⏳</div>
+          <h4 class="font-bold text-lg">Simulador de Análise Lenta</h4>
+          <div id="analysis-simulator" class="mt-4 text-sm text-left min-h-[150px]">
+            <p class="text-center text-gray-500">Clique para ver a demora de um método tradicional.</p>
+          </div>
+          <div class="flex gap-2 mt-4">
+            <button id="protein-btn" class="flex-1 interactive-button bg-amber-500 text-white text-xs font-semibold py-2 px-3 rounded-lg hover:bg-amber-600 transition">Analisar Proteína</button>
+            <button id="fat-btn" class="flex-1 interactive-button bg-gray-500 text-white text-xs font-semibold py-2 px-3 rounded-lg hover:bg-gray-600 transition">Analisar Gordura</button>
+          </div>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+          <div class="text-4xl mb-4">💸</div>
+          <h4 class="font-bold text-lg">Alto Custo e Resíduos</h4>
+          <p class="text-gray-600 text-sm">Dependência de reagentes químicos caros, mão de obra intensiva e geração de resíduos ambientais.</p>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+          <div class="text-4xl mb-4">🔬</div>
+          <h4 class="font-bold text-lg">Análise Limitada</h4>
+          <p class="text-gray-600 text-sm">Cada teste mede um único parâmetro, oferecendo uma visão fragmentada da qualidade da amostra.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="nir" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-teal-600">A Primeira Revolução</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">A Impressão Digital Química: NIR</h3>
+        <p class="mt-4 text-gray-600 max-w-3xl mx-auto">A Espectroscopia no Infravermelho Próximo (NIR) quebra o paradigma da reação. Baseia-se na interação da luz (na faixa de ~780 a 2500 nm) com as moléculas da amostra. As ligações químicas orgânicas, como <strong class="text-teal-700">C-H (gorduras, amido)</strong>, <strong class="text-teal-700">O-H (água)</strong> e <strong class="text-teal-700">N-H (proteínas)</strong>, vibram e absorvem essa luz de maneira única, gerando um espectro que é uma "impressão digital" da composição química total. Como as bandas de absorção são largas e sobrepostas, a <strong class="text-teal-700">quimiometria</strong> é usada para decodificar essa assinatura complexa e traduzi-la em múltiplos parâmetros nutricionais em segundos.</p>
+      </div>
+    </section>
+
+    <section id="quimiometria-hub" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-blue-600">O Coração da Análise</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Quimiometria Interativa</h3>
+        <p class="mt-4 text-gray-600 max-w-3xl mx-auto">A quimiometria extrai informação de dados químicos. Ela transforma o espectro bruto em resultado confiável. Veja os passos.</p>
+      </div>
+
+      <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg border border-gray-200 mb-8">
+        <h4 class="text-xl font-bold text-center mb-2">Simulador de Pré-processamento</h4>
+        <p class="text-center text-gray-600 text-sm mb-6">Efeitos físicos como o tamanho da partícula criam ruídos. Compare bruto, SNV e 1ª derivada.</p>
+        <div class="grid md:grid-cols-2 gap-8 items-center">
+          <div>
+            <div class="flex flex-wrap justify-center gap-2 mb-4">
+              <button class="interactive-button preprocess-button active px-3 py-1 text-xs font-semibold rounded-full" data-type="raw">Bruto</button>
+              <button class="interactive-button preprocess-button px-3 py-1 text-xs font-semibold rounded-full" data-type="snv">SNV</button>
+              <button class="interactive-button preprocess-button px-3 py-1 text-xs font-semibold rounded-full" data-type="deriv1">1ª Derivada</button>
+            </div>
+            <p id="preprocess-info" class="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg min-h-[120px]"></p>
+          </div>
+          <div class="chart-container h-64">
+            <canvas id="preprocessChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg border border-gray-200">
+        <h4 class="text-xl font-bold text-center mb-2">Simulador de Transferência de Calibração</h4>
+        <p class="text-center text-gray-600 text-sm mb-6">Dois instrumentos leem a mesma amostra com pequenas variações. Padronize para usar um único modelo.</p>
+        <div class="grid md:grid-cols-2 gap-8 items-center">
+          <div class="chart-container h-64">
+            <canvas id="calibrationTransferChart"></canvas>
+          </div>
+          <div>
+            <button id="standardize-btn" class="w-full interactive-button px-4 py-2 font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">Padronizar Espectros</button>
+            <p class="mt-4 text-sm text-gray-600">Clique em "Padronizar" para alinhar o Instrumento B ao A.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ia-avancada" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-teal-600">IA Avançada</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">O Futuro da Precisão: GA-GRASP e IA</h3>
+        <p class="mt-4 text-gray-600 max-w-3xl mx-auto">Algoritmos genéticos como GA-GRASP selecionam os comprimentos de onda mais informativos, descartam ruídos e melhoram a robustez preditiva.</p>
+      </div>
+      <div class="max-w-4xl mx-auto p-6">
+        <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0 md:space-x-4">
+          <div class="text-center p-4 bg-white rounded-lg shadow">
+            <p class="font-bold">1. População Inicial</p>
+            <p class="text-xs">Espectro completo como ponto de partida.</p>
+          </div>
+          <div class="text-2xl font-bold text-teal-500">→</div>
+          <div class="text-center p-4 bg-white rounded-lg shadow">
+            <p class="font-bold">2. Seleção Genética</p>
+            <p class="text-xs">Combinações de λs evoluem geração a geração.</p>
+          </div>
+          <div class="text-2xl font-bold text-teal-500">→</div>
+          <div class="text-center p-4 bg-teal-100 rounded-lg shadow border-2 border-teal-500">
+            <p class="font-bold text-teal-800">3. Solução Otimizada</p>
+            <p class="text-xs text-teal-700">Subconjunto de λs mais preciso.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="explorador" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-orange-600">Demonstração Interativa</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Explorador de Espectros NIR</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Cada ingrediente tem uma impressão digital NIR. Selecione um alimento e explore.</p>
+      </div>
+      <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg border border-gray-200">
+        <div class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8">
+          <button class="interactive-button food-button active px-4 py-2 text-sm font-semibold rounded-full transition bg-gray-200 text-gray-800 hover:bg-emerald-600 hover:text-white" data-food="milho" data-food-name="Milho">🌽 Milho</button>
+          <button class="interactive-button food-button px-4 py-2 text-sm font-semibold rounded-full transition bg-gray-200 text-gray-800 hover:bg-emerald-600 hover:text-white" data-food="soja" data-food-name="Farelo de Soja">🌱 Soja</button>
+          <button class="interactive-button food-button px-4 py-2 text-sm font-semibold rounded-full transition bg-gray-200 text-gray-800 hover:bg-emerald-600 hover:text-white" data-food="silagem" data-food-name="Silagem">🌿 Silagem</button>
+        </div>
+        <div class="grid md:grid-cols-2 gap-8 items-center">
+          <div class="chart-container h-64 md:h-auto">
+            <canvas id="foodSpectrumChart"></canvas>
+            <p class="text-xs text-center text-gray-400 mt-2">Gráficos simulados para demonstração.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-center md:text-left mb-4">Parâmetros-Chave Medidos:</h4>
+            <div id="param-cards-container" class="grid grid-cols-2 gap-4">
+              <div id="param-proteina" class="param-card p-3 rounded-lg border-gray-200 text-center">
+                <p class="font-bold text-sm">Proteína</p>
+                <p class="text-xs text-gray-500">Qualidade nutricional</p>
+              </div>
+              <div id="param-umidade" class="param-card p-3 rounded-lg border-gray-200 text-center">
+                <p class="font-bold text-sm">Umidade</p>
+                <p class="text-xs text-gray-500">Segurança e estocagem</p>
+              </div>
+              <div id="param-gordura" class="param-card p-3 rounded-lg border-gray-200 text-center">
+                <p class="font-bold text-sm">Gordura / Óleo</p>
+                <p class="text-xs text-gray-500">Nível energético</p>
+              </div>
+              <div id="param-fibra" class="param-card p-3 rounded-lg border-gray-200 text-center">
+                <p class="font-bold text-sm">Fibra</p>
+                <p class="text-xs text-gray-500">Digestibilidade</p>
+              </div>
+              <div id="param-amido" class="param-card p-3 rounded-lg border-gray-200 text-center">
+                <p class="font-bold text-sm">Amido</p>
+                <p class="text-xs text-gray-500">Fonte de energia</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-8 text-center">
+          <button id="interpret-button" class="interactive-button bg-teal-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-teal-700 transition-colors">✨ Interpretar Espectro com IA</button>
+          <div id="interpretation-result" class="mt-4 text-sm text-left bg-gray-50 p-4 rounded-lg min-h-[100px] border hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gemini-formulator" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-green-600">Da Teoria à Prática</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">✨ Assistente de Formulação com IA</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">A IA sugere uma formulação básica a partir dos ingredientes disponíveis.</p>
+      </div>
+      <div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+        <div class="grid md:grid-cols-2 gap-6">
+          <div>
+            <label for="animal-select" class="font-semibold block mb-2">Selecione o Tipo de Animal:</label>
+            <select id="animal-select" class="w-full p-2 border border-gray-300 rounded-lg mb-4">
+              <option value="Frangos de Corte (fase inicial)">Frangos de Corte (fase inicial)</option>
+              <option value="Suínos em Crescimento">Suínos em Crescimento</option>
+              <option value="Bovinos de Leite (em lactação)">Bovinos de Leite (em lactação)</option>
+            </select>
+            <label class="font-semibold block mb-2">Ingredientes Disponíveis:</label>
+            <div id="ingredient-pills" class="flex flex-wrap gap-2 mb-2">
+              <span class="ingredient-pill bg-gray-200 text-gray-700 px-3 py-1 rounded-full text-sm">Milho moído</span>
+              <span class="ingredient-pill bg-gray-200 text-gray-700 px-3 py-1 rounded-full text-sm">Farelo de Soja</span>
+              <span class="ingredient-pill bg-gray-200 text-gray-700 px-3 py-1 rounded-full text-sm">Óleo de Soja</span>
+              <span class="ingredient-pill bg-gray-200 text-gray-700 px-3 py-1 rounded-full text-sm">Calcário</span>
+            </div>
+            <div class="flex">
+              <input type="text" id="custom-ingredient" class="w-full p-2 border border-gray-300 rounded-l-lg" placeholder="Adicionar outro..." />
+              <button id="add-ingredient-btn" class="bg-gray-500 text-white px-4 rounded-r-lg hover:bg-gray-600">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold block mb-2">Sua Lista de Ingredientes:</label>
+            <div id="selected-ingredients" class="w-full h-32 p-2 border border-gray-300 rounded-lg bg-gray-50 overflow-y-auto"></div>
+            <button id="formulate-button" class="mt-4 w-full interactive-button bg-green-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-green-700 transition-colors">Gerar Sugestão de Formulação</button>
+          </div>
+        </div>
+        <div id="formulation-result" class="mt-6 pt-6 border-t min-h-[150px]">
+          <p class="text-gray-500 text-center">A sua sugestão de formulação e análise aparecerão aqui...</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="hsi" class="my-24 bg-gray-900 text-white rounded-lg p-8 md:p-12 fade-in observable">
+      <div class="text-center">
+        <span class="text-sm font-bold uppercase text-cyan-400">O Próximo Nível</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2">Visão de Raio-X: Imagem Hiperespectral (HSI)</h3>
+        <p class="mt-4 text-gray-300 max-w-3xl mx-auto">HSI captura um espectro para <strong class="text-cyan-300">cada pixel</strong>, gerando mapas químicos. Útil para contaminações não homogêneas.</p>
+      </div>
+      <div id="hsi-simulation" class="mt-8 max-w-xl mx-auto rounded-lg overflow-hidden shadow-2xl cursor-pointer relative">
+        <img src="https://storage.googleapis.com/gemini-prod/images/b43e1139-810a-4e89-b4b4-be4f22e70a1a" alt="Fotografia macro de grãos de milho saudáveis e vibrantes." class="w-full block" />
+        <div class="hsi-overlay absolute top-0 left-0 w-full h-full">
+          <img src="https://storage.googleapis.com/gemini-prod/images/569c7333-3d77-44ed-9243-772b270a684b" alt="Análise HSI de grãos de milho, destacando em vermelho a contaminação fúngica invisível." class="w-full block" />
+        </div>
+        <div class="absolute bottom-2 right-3 text-xs bg-black/50 px-2 py-1 rounded">Passe o mouse para ativar a visão HSI</div>
+      </div>
+    </section>
+
+    <section id="instrumental" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-purple-600">Hardware de Ponta</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Inovação Instrumental: A Evolução dos Sensores</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Da bancada a sensores MEMS portáteis, democratizando a análise espectral.</p>
+      </div>
+      <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg border border-gray-200">
+        <div class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8">
+          <button class="interactive-button instrumental-button active px-4 py-2 text-sm font-semibold rounded-full transition" data-instrument="ftnir">FT-NIR de Bancada</button>
+          <button class="interactive-button instrumental-button px-4 py-2 text-sm font-semibold rounded-full transition" data-instrument="handheld">Handhelds e MEMS</button>
+          <button class="interactive-button instrumental-button px-4 py-2 text-sm font-semibold rounded-full transition" data-instrument="hsisystem">Sistemas HSI</button>
+        </div>
+        <div id="instrumental-details" class="min-h-[150px]"></div>
+      </div>
+    </section>
+
+    <section id="implementacao" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-orange-600">Do Zero à Rotina</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Guia de Implementação em 5 Passos</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Fluxo para adoção NIR.</p>
+      </div>
+      <div class="relative grid md:grid-cols-5 gap-4">
+        <div class="hidden md:block absolute top-1/2 left-0 w-full h-0.5 bg-gray-300 -translate-y-8"></div>
+        <div class="relative text-center">
+          <div class="w-16 h-16 mx-auto bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-white shadow-lg">1</div>
+          <h4 class="mt-4 font-bold text-sm">Diagnóstico</h4>
+          <p class="text-xs text-gray-500 mt-1">Definir matrizes e parâmetros.</p>
+        </div>
+        <div class="relative text-center">
+          <div class="w-16 h-16 mx-auto bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-white shadow-lg">2</div>
+          <h4 class="mt-4 font-bold text-sm">Aquisição</h4>
+          <p class="text-xs text-gray-500 mt-1">Escolha do equipamento.</p>
+        </div>
+        <div class="relative text-center">
+          <div class="w-16 h-16 mx-auto bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-white shadow-lg">3</div>
+          <h4 class="mt-4 font-bold text-sm">Calibração</h4>
+          <p class="text-xs text-gray-500 mt-1">Amostras e referência.</p>
+        </div>
+        <div class="relative text-center">
+          <div class="w-16 h-16 mx-auto bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-white shadow-lg">4</div>
+          <h4 class="mt-4 font-bold text-sm">Validação</h4>
+          <p class="text-xs text-gray-500 mt-1">Modelagem e verificação.</p>
+        </div>
+        <div class="relative text-center">
+          <div class="w-16 h-16 mx-auto bg-orange-100 text-orange-700 rounded-full flex items-center justify-center text-2xl font-bold border-4 border-white shadow-lg">5</div>
+          <h4 class="mt-4 font-bold text-sm">Implantação</h4>
+          <p class="text-xs text-gray-500 mt-1">Treinamento e LIMS.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="rotina" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-indigo-600">Confiabilidade Diária</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Garantindo a Qualidade (ISO 17025)</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Rotina de controle para resultados confiáveis.</p>
+      </div>
+      <div class="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+        <ul class="space-y-4">
+          <li class="flex items-start"><span class="text-indigo-500 mr-3 text-xl">✔</span><div><strong class="block">Verificações Diárias do Instrumento:</strong> Checagem com padrões.</div></li>
+          <li class="flex items-start"><span class="text-indigo-500 mr-3 text-xl">✔</span><div><strong class="block">Uso de Amostras de Controle:</strong> Monitorar desempenho.</div></li>
+          <li class="flex items-start"><span class="text-indigo-500 mr-3 text-xl">✔</span><div><strong class="block">Protocolo para Outliers:</strong> Reanálise por método de referência.</div></li>
+          <li class="flex items-start"><span class="text-indigo-500 mr-3 text-xl">✔</span><div><strong class="block">Ensaios de Proficiência:</strong> Comparações interlaboratoriais.</div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="calculadora" class="my-24 bg-teal-50 p-8 md:p-12 rounded-lg fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-teal-600">Valor Tangível</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Análise de Retorno sobre o Investimento (ROI)</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Simule custos tradicionais vs NIR.</p>
+      </div>
+      <div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-lg">
+        <div class="grid md:grid-cols-2 gap-8">
+          <div>
+            <label for="samples-slider" class="font-semibold">Amostras por Mês: <span id="samples-value" class="font-bold text-teal-700">50</span></label>
+            <input id="samples-slider" type="range" min="10" max="500" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" />
+          </div>
+          <div>
+            <label for="cost-slider" class="font-semibold">Custo Médio por Análise Tradicional: <span id="cost-value" class="font-bold text-teal-700">R$ 50</span></label>
+            <input id="cost-slider" type="range" min="20" max="200" value="50" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" />
+          </div>
+        </div>
+        <div class="mt-8 pt-6 border-t grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+          <div>
+            <p class="text-sm text-gray-500">Custo Tradicional Mensal</p>
+            <p id="traditional-cost" class="text-2xl font-bold text-red-600">R$ 2.500</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Custo NIR Mensal (Estimado)</p>
+            <p id="nir-cost" class="text-2xl font-bold text-green-600">R$ 25,00</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Economia Mensal Potencial</p>
+            <p id="savings" class="text-2xl font-bold text-blue-600">R$ 2.475</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="validacao" class="my-24 bg-blue-50 p-8 md:p-12 rounded-lg fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-blue-600">A Base da Confiança</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Validação e Cenário Regulatório no Brasil</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Reconhecimento oficial acelera a adoção.</p>
+      </div>
+      <div class="grid md:grid-cols-2 gap-8 text-left">
+        <div class="bg-white p-6 rounded-lg shadow-sm border">
+          <h4 class="font-bold text-lg text-blue-800">Cenário Regulatório (MAPA)</h4>
+          <p class="text-gray-600 mt-2 text-sm">Inclusão do NIR no Manual de Métodos Oficiais do MAPA traz segurança jurídica e caminho para acreditação CGCRE/INMETRO.</p>
+        </div>
+        <div class="bg-white p-6 rounded-lg shadow-sm border">
+          <h4 class="font-bold text-lg text-blue-800">Padrões Internacionais (ISO)</h4>
+          <p class="text-gray-600 mt-2 text-sm">ISO 12099:2017 orienta o uso de NIR em rações. ISO/IEC 17025 garante competência técnica.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="impacto" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-green-600">O Salto Estratégico</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Do Laboratório à Inteligência de Negócio</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Tecnologia como pilar estratégico.</p>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-8 items-center">
+        <div class="grid grid-cols-2 gap-6">
+          <div class="bg-white p-4 rounded-lg shadow-md border border-green-200">
+            <h4 class="font-bold text-md text-green-800">Nutrição de Precisão</h4>
+            <p class="text-gray-600 mt-1 text-sm">Ajuste de formulações em tempo real.</p>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow-md border border-green-200">
+            <h4 class="font-bold text-md text-green-800">Gestão da Cadeia</h4>
+            <p class="text-gray-600 mt-1 text-sm">Compra baseada em dados.</p>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow-md border border-green-200">
+            <h4 class="font-bold text-md text-green-800">Big Data & IA</h4>
+            <p class="text-gray-600 mt-1 text-sm">Prever desempenho com ML.</p>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow-md border border-green-200">
+            <h4 class="font-bold text-md text-green-800">Indústria 4.0</h4>
+            <p class="text-gray-600 mt-1 text-sm">Sensores na linha de produção.</p>
+          </div>
+        </div>
+        <div class="chart-container h-80 md:h-96">
+          <canvas id="impactRadarChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="futuro" class="my-24 bg-gray-900 text-white rounded-lg p-8 md:p-12 fade-in observable">
+      <div class="text-center">
+        <span class="text-sm font-bold uppercase text-purple-400">O Horizonte Futuro</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2">Para Onde Caminhamos?</h3>
+        <p class="mt-4 text-gray-300 max-w-2xl mx-auto">Convergência de hardware, software e conectividade.</p>
+      </div>
+      <div class="mt-12 grid md:grid-cols-3 gap-8">
+        <div class="text-center">
+          <div class="text-4xl mb-4">📱</div>
+          <h4 class="font-bold text-lg text-purple-300">Miniaturização e Mobilidade</h4>
+          <p class="text-gray-400 text-sm">Sensores NIR onipresentes no campo.</p>
+        </div>
+        <div class="text-center">
+          <div class="text-4xl mb-4">☁️</div>
+          <h4 class="font-bold text-lg text-purple-300">Calibrações na Nuvem</h4>
+          <p class="text-gray-400 text-sm">Redes colaborativas de modelos.</p>
+        </div>
+        <div class="text-center">
+          <div class="text-4xl mb-4">🤖</div>
+          <h4 class="font-bold text-lg text-purple-300">IA Avançada</h4>
+          <p class="text-gray-400 text-sm">Nutrição preditiva a partir dos espectros.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="proximos-passos" class="my-24 fade-in observable">
+      <div class="text-center mb-12">
+        <span class="text-sm font-bold uppercase text-green-600">Da Compreensão à Ação</span>
+        <h3 class="text-3xl md:text-4xl font-bold mt-2 text-gray-900">Próximos Passos</h3>
+        <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Três frentes para iniciar.</p>
+      </div>
+      <div class="grid md:grid-cols-3 gap-8">
+        <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+          <h4 class="font-bold text-lg text-green-800">Para Gestores</h4>
+          <p class="text-gray-600 mt-2 text-sm">Projeto piloto e ROI.</p>
+        </div>
+        <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+          <h4 class="font-bold text-lg text-green-800">Para Técnicos</h4>
+          <p class="text-gray-600 mt-2 text-sm">Capacitação e ISO 12099.</p>
+        </div>
+        <div class="bg-green-50 p-6 rounded-lg border border-green-200">
+          <h4 class="font-bold text-lg text-green-800">Para Todos</h4>
+          <p class="text-gray-600 mt-2 text-sm">Demonstração prática ou diagnóstico.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-gray-800 text-white">
+    <div class="container mx-auto px-6 py-8 text-center">
+      <p>&copy; 2025 Relatório Interativo sobre Inovações em Análise de Rações.</p>
+      <p class="text-sm text-gray-400 mt-2">Criado para demonstração e síntese de informações técnicas.</p>
+    </div>
+  </footer>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', function(){
+    // Mobile menu
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuButton?.addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+
+    // Smooth scroll com offset do header
+    const allLinks = document.querySelectorAll('header a, #side-nav a, #mobile-menu a');
+    allLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        const targetId = link.getAttribute('href');
+        if(!targetId || !targetId.startsWith('#')) return;
+        e.preventDefault();
+        const targetElement = document.querySelector(targetId);
+        if(targetElement){
+          const header = document.querySelector('header');
+          const offset = header ? header.offsetHeight : 0;
+          const y = targetElement.getBoundingClientRect().top + window.scrollY - offset - 8;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+        if(mobileMenu && !mobileMenu.classList.contains('hidden')) mobileMenu.classList.add('hidden');
+      });
+    });
+
+    // ================= Helper: Chart Fallback =================
+    const hasChart = typeof window.Chart !== 'undefined';
+
+    // ================= Explorar Espectros =================
+    let currentFood = 'milho';
+    const foodButtons = document.querySelectorAll('.food-button');
+    const paramMap = {
+      milho: ['param-amido','param-umidade'],
+      soja: ['param-proteina','param-gordura'],
+      silagem: ['param-umidade','param-fibra']
+    };
+
+    function clearParamHighlights(){
+      document.querySelectorAll('.param-card').forEach(el => el.classList.remove('active'));
+    }
+    function applyParamHighlights(food){
+      clearParamHighlights();
+      (paramMap[food]||[]).forEach(id => document.getElementById(id)?.classList.add('active'));
+    }
+
+    function gauss(x, mu, sigma, amp){ return amp * Math.exp(-0.5 * Math.pow((x-mu)/sigma, 2)); }
+    const wl = Array.from({length: 56}, (_,i)=> 1100 + i*20);
+    function spectrum(food){
+      // Simulações simples para demonstração
+      const y = wl.map(x => 0.2 + 0.00005*(x-1100)); // leve inclinação
+      if(food==='milho'){
+        for(let i=0;i<wl.length;i++){
+          const x = wl[i];
+          y[i] += gauss(x,1450,40,0.9) + gauss(x,1730,35,0.6) + gauss(x,1940,45,0.5);
+        }
+      } else if(food==='soja'){
+        for(let i=0;i<wl.length;i++){
+          const x = wl[i];
+          y[i] += gauss(x,1510,45,0.6) + gauss(x,2050,50,0.9) + gauss(x,2300,60,0.4);
+        }
+      } else { // silagem
+        for(let i=0;i<wl.length;i++){
+          const x = wl[i];
+          y[i] += gauss(x,1450,50,1.2) + gauss(x,1940,55,1.0) + gauss(x,2100,70,0.3);
+        }
+      }
+      return y;
+    }
+
+    // Charts
+    let foodChart, preprocessChart, calibChart, impactChart;
+
+    function initFoodChart(){
+      if(!hasChart) { document.getElementById('foodSpectrumChart').replaceWith(msgNode('Gráfico indisponível sem internet (Chart.js).')); return; }
+      const ctx = document.getElementById('foodSpectrumChart');
+      foodChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: wl, datasets: [{ label: 'Absorbância simulada', data: spectrum(currentFood), tension: 0.2 }]},
+        options: { responsive:true, maintainAspectRatio:false, scales:{ x:{ title:{display:true, text:'Comprimento de onda (nm)'} }, y:{ title:{display:true, text:'Absorbância (u.a.)'} } }, plugins:{ legend:{ display:false } } }
+      });
+    }
+
+    function updateFoodChart(){
+      if(!foodChart) return;
+      foodChart.data.datasets[0].data = spectrum(currentFood);
+      foodChart.update();
+    }
+
+    foodButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        foodButtons.forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFood = btn.dataset.food;
+        applyParamHighlights(currentFood);
+        updateFoodChart();
+      });
+    });
+
+    // ================= Pré-processamento =================
+    const preprocessInfo = document.getElementById('preprocess-info');
+    const preprocessButtons = document.querySelectorAll('.preprocess-button');
+
+    function snv(arr){ const m = arr.reduce((a,b)=>a+b,0)/arr.length; const s = Math.sqrt(arr.reduce((a,b)=>a+Math.pow(b-m,2),0)/(arr.length-1)); return arr.map(v => (v-m)/(s||1)); }
+    function deriv1(arr){ const out = arr.slice(); for(let i=1;i<arr.length-1;i++){ out[i] = (arr[i+1]-arr[i-1])/2; } out[0]=0; out[out.length-1]=0; return out; }
+    const rawBase = spectrum('milho');
+
+    function initPreprocessChart(){
+      if(!hasChart) { document.getElementById('preprocessChart').replaceWith(msgNode('Gráfico indisponível sem internet (Chart.js).')); return; }
+      const ctx = document.getElementById('preprocessChart');
+      preprocessChart = new Chart(ctx, { type:'line', data:{ labels: wl, datasets:[{ label:'Bruto', data: rawBase, tension:.2 }]}, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{ x:{ title:{display:true,text:'nm'} }, y:{ title:{display:true,text:'Intensidade'} } } } });
+      setPreprocessInfo('raw');
+    }
+
+    function setPreprocessInfo(type){
+      if(type==='raw') preprocessInfo.innerHTML = '<strong>Bruto:</strong> inclui efeitos físicos (espalhamento, baseline).';
+      else if(type==='snv') preprocessInfo.innerHTML = '<strong>SNV:</strong> normaliza por amostra, remove offset e escala, reduzindo variações físicas.';
+      else preprocessInfo.innerHTML = '<strong>1ª derivada:</strong> realça bandas e remove tendências de baseline.';
+    }
+
+    preprocessButtons.forEach(b=>{
+      b.addEventListener('click', ()=>{
+        preprocessButtons.forEach(x=>x.classList.remove('active'));
+        b.classList.add('active');
+        const t = b.dataset.type;
+        if(!preprocessChart) return;
+        let data = rawBase;
+        if(t==='snv') data = snv(rawBase);
+        if(t==='deriv1') data = deriv1(rawBase);
+        preprocessChart.data.datasets[0].label = t==='raw'?'Bruto':(t==='snv'?'SNV':'1ª Derivada');
+        preprocessChart.data.datasets[0].data = data;
+        preprocessChart.update();
+        setPreprocessInfo(t);
+      });
+    });
+
+    // ================= Transferência de Calibração =================
+    let calibStandardized = false;
+    const stdBtn = document.getElementById('standardize-btn');
+    const aData = spectrum('soja');
+    const bData = aData.map(v => 1.03*v + 0.02); // desvio sistemático
+
+    function initCalibChart(){
+      if(!hasChart) { document.getElementById('calibrationTransferChart').replaceWith(msgNode('Gráfico indisponível sem internet (Chart.js).')); return; }
+      const ctx = document.getElementById('calibrationTransferChart');
+      calibChart = new Chart(ctx, { type:'line', data:{ labels: wl, datasets:[ {label:'Instrumento A', data:aData, tension:.2}, {label:'Instrumento B', data:bData, tension:.2} ] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{ x:{ title:{display:true,text:'nm'} }, y:{ title:{display:true,text:'Absorbância'} } } } });
+    }
+
+    stdBtn?.addEventListener('click', ()=>{
+      if(!calibChart || calibStandardized) return;
+      // Corrigir B para alinhar a A: v_corr = (v - 0.02) / 1.03
+      const bCorr = bData.map(v => (v - 0.02)/1.03);
+      calibChart.data.datasets[1].data = bCorr;
+      calibChart.data.datasets[1].label = 'Instrumento B (Padronizado)';
+      calibChart.update();
+      calibStandardized = true;
+    });
+
+    // ================= Impacto Radar =================
+    function initImpactChart(){
+      if(!hasChart) { document.getElementById('impactRadarChart').replaceWith(msgNode('Gráfico indisponível sem internet (Chart.js).')); return; }
+      const ctx = document.getElementById('impactRadarChart');
+      impactChart = new Chart(ctx, { type:'radar', data:{ labels:['Velocidade','Volume de Dados','Custo Operacional','Segurança Proativa','Precisão da Formulação'], datasets:[ { label:'Antes (Tradicional)', data:[2,2,3,3,5], fill:true, backgroundColor:'rgba(217,119,6,0.2)', borderColor:'rgb(217,119,6)', pointBackgroundColor:'rgb(217,119,6)' }, { label:'Depois (NIR/HSI)', data:[9,9,8,8,8], fill:true, backgroundColor:'rgba(5,150,105,0.2)', borderColor:'rgb(5,150,105)', pointBackgroundColor:'rgb(5,150,105)' } ] }, options:{ responsive:true, maintainAspectRatio:false, elements:{ line:{ tension:0.1 } }, scales:{ r:{ angleLines:{display:true}, suggestedMin:0, suggestedMax:10, pointLabels:{ font:{ size:10 } } } }, plugins:{ legend:{ position:'bottom' } } } });
+    }
+
+    // ================= ROI =================
+    const samplesSlider = document.getElementById('samples-slider');
+    const costSlider = document.getElementById('cost-slider');
+    const samplesValue = document.getElementById('samples-value');
+    const costValue = document.getElementById('cost-value');
+    const traditionalCostEl = document.getElementById('traditional-cost');
+    const nirCostEl = document.getElementById('nir-cost');
+    const savingsEl = document.getElementById('savings');
+    const NIR_COST_PER_SAMPLE = 0.5;
+    function calculateImpact(){
+      const samples = parseInt(samplesSlider.value,10);
+      const cost = parseInt(costSlider.value,10);
+      const traditionalTotal = samples * cost;
+      const nirTotal = samples * NIR_COST_PER_SAMPLE;
+      const savings = traditionalTotal - nirTotal;
+      samplesValue.textContent = samples;
+      costValue.textContent = `R$ ${cost}`;
+      traditionalCostEl.textContent = `R$ ${traditionalTotal.toLocaleString('pt-BR')}`;
+      nirCostEl.textContent = `R$ ${nirTotal.toLocaleString('pt-BR',{minimumFractionDigits:2})}`;
+      savingsEl.textContent = `R$ ${savings.toLocaleString('pt-BR')}`;
+    }
+    samplesSlider?.addEventListener('input', calculateImpact);
+    costSlider?.addEventListener('input', calculateImpact);
+
+    // ================= Instrumental =================
+    const instrumentalData = {
+      ftnir: { title: 'FT-NIR de Bancada', content: `<div class="grid md:grid-cols-2 gap-6 items-center"><p class="text-sm text-center md:text-left">Alta precisão e estabilidade. Ideal para P&D e controle de qualidade central.</p><div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-400 text-sm h-32 flex flex-col items-center justify-center"><span class="text-2xl">🖼️</span><p>[Imagem de um FT-NIR]</p></div></div>` },
+      handheld: { title: 'Handhelds e Sensores MEMS', content: `<div class="grid md:grid-cols-2 gap-6 items-center"><p class="text-sm text-center md:text-left">Portáteis e robustos (MEMS). Uso em recepção de matéria-prima e linha.</p><div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-400 text-sm h-32 flex flex-col items-center justify-center"><span class="text-2xl">🖼️</span><p>[Imagem de um NIR portátil]</p></div></div>` },
+      hsisystem: { title: 'Sistemas de Imagem Hiperespectral', content: `<div class="grid md:grid-cols-2 gap-6 items-center"><p class="text-sm text-center md:text-left">Câmera + espectrômetro (pushbroom). Gera hipercubo (X,Y,λ). Exige processamento.</p><div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center text-gray-400 text-sm h-32 flex flex-col items-center justify-center"><span class="text-2xl">▶️</span><p>[Vídeo de um sistema HSI]</p></div></div>` }
+    };
+    const instrumentalButtons = document.querySelectorAll('.instrumental-button');
+    const instrumentalDetailsContainer = document.getElementById('instrumental-details');
+    function updateInstrumentalDetails(k){ const d = instrumentalData[k]; instrumentalDetailsContainer.innerHTML = `<h5 class="font-bold text-lg text-center text-purple-800 mb-4">${d.title}</h5>${d.content}`; }
+    instrumentalButtons.forEach(b=> b.addEventListener('click', ()=>{ instrumentalButtons.forEach(x=>x.classList.remove('active')); b.classList.add('active'); updateInstrumentalDetails(b.dataset.instrument); }));
+
+    // ================= Simulador de métodos clássicos =================
+    const analysisSimulator = document.getElementById('analysis-simulator');
+    const proteinBtn = document.getElementById('protein-btn');
+    const fatBtn = document.getElementById('fat-btn');
+    let analysisTimeout;
+    function runAnalysis(steps){
+      clearTimeout(analysisTimeout);
+      analysisSimulator.innerHTML = '';
+      let delay = 0;
+      steps.forEach(step=>{ analysisTimeout = setTimeout(()=>{ const p = document.createElement('p'); p.innerHTML = step; p.className = 'analysis-step'; analysisSimulator.appendChild(p); setTimeout(()=> p.style.opacity = 1, 50); }, delay); delay += 1200; });
+    }
+    proteinBtn?.addEventListener('click', ()=>{
+      analysisSimulator.innerHTML = '<div class="flex justify-center"><div class="loader"></div></div>';
+      runAnalysis(['<strong>Método Kjeldahl (Proteína)</strong>','1. Pesagem da amostra...','2. Digestão em ácido sulfúrico (1-2 horas)...','3. Destilação com hidróxido de sódio...','4. Titulação do resultado...','<strong>Resultado: ~3 horas depois</strong>']);
+    });
+    fatBtn?.addEventListener('click', ()=>{
+      analysisSimulator.innerHTML = '<div class="flex justify-center"><div class="loader"></div></div>';
+      runAnalysis(['<strong>Método Soxhlet (Gordura)</strong>','1. Pesagem da amostra...','2. Extração com solvente (4-6 horas)...','3. Evaporação do solvente...','4. Pesagem do resíduo...','<strong>Resultado: ~6-8 horas depois</strong>']);
+    });
+
+    // ================= IA (Gemini) com fallback offline =================
+    function callGeminiAPI(prompt, resultElement){
+      resultElement.classList.remove('hidden');
+      resultElement.innerHTML = '<div class="flex justify-center items-center"><div class="loader"></div><p class="ml-2 text-gray-500">Processando com IA...</p></div>';
+
+      const apiKey = ""; // coloque sua chave se desejar usar online
+      if(!apiKey){
+        // Fallback offline determinístico
+        setTimeout(()=>{ resultElement.innerHTML = offlineInterpretation(prompt); }, 400);
+        return;
+      }
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+      const payload = { contents: [{ parts: [{ text: prompt }] }] };
+      fetch(apiUrl, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(payload) })
+        .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(result=>{
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if(text) resultElement.innerHTML = text.replace(/\n/g,'<br>');
+          else resultElement.textContent = 'Não foi possível obter resposta da IA.';
+        })
+        .catch(err=>{ console.error(err); resultElement.textContent = 'Erro ao comunicar com a IA (veja o console).'; });
+    }
+
+    function offlineInterpretation(prompt){
+      if(prompt.includes('Milho')){
+        return '<strong>Interpretação:</strong> Espectro com bandas fortes de amido (~1450 e ~1940 nm por água ligada) e lipídios moderados (~1730 nm). Umidade elevada desloca e amplia as bandas de O–H. Útil para estimar amido, umidade e energia.';
+      } else if(prompt.includes('Farelo de Soja')){
+        return '<strong>Interpretação:</strong> Bandas relacionadas a N–H de proteínas (~2050 nm) e traços lipídicos. SNV e derivadas melhoram a separação de proteína versus fibra. Indicado para proteína bruta e umidade.';
+      } else if(prompt.includes('Silagem')){
+        return '<strong>Interpretação:</strong> Forte assinatura de O–H (1450/1940 nm) devido à umidade, com contribuição de fibras. Bom para monitorar matéria seca e estabilidade fermentativa.';
+      }
+      return '<strong>Interpretação:</strong> Espectro NIR típico com sobretons de C–H, O–H e N–H. Use pré-processamento e calibração adequada.';
+    }
+
+    document.getElementById('interpret-button')?.addEventListener('click', ()=>{
+      const foodName = currentFood==='milho' ? 'Milho' : currentFood==='soja' ? 'Farelo de Soja' : 'Silagem';
+      const prompt = `Aja como um químico analítico especialista. Com base nos principais parâmetros nutricionais de ${foodName}, forneça uma interpretação concisa (1 parágrafo) sobre o que um espectro NIR típico indica sobre qualidade, composição e uso em rações.`;
+      callGeminiAPI(prompt, document.getElementById('interpretation-result'));
+    });
+
+    // ================= Assistente de Formulação =================
+    const formulateButton = document.getElementById('formulate-button');
+    const formulationResult = document.getElementById('formulation-result');
+    const selectedIngredientsContainer = document.getElementById('selected-ingredients');
+    const ingredientPills = document.querySelectorAll('.ingredient-pill');
+    const customIngredientInput = document.getElementById('custom-ingredient');
+    const addIngredientBtn = document.getElementById('add-ingredient-btn');
+    let selectedIngredients = [];
+    function updateSelectedIngredientsDisplay(){
+      selectedIngredientsContainer.innerHTML = '';
+      selectedIngredients.forEach(ing=>{
+        const pill = document.createElement('span'); pill.textContent = ing; pill.className = 'bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm inline-flex items-center m-1';
+        const removeBtn = document.createElement('button'); removeBtn.textContent = 'x'; removeBtn.className = 'ml-2 text-green-600 hover:text-green-800';
+        removeBtn.onclick = ()=>{ selectedIngredients = selectedIngredients.filter(i=>i!==ing); updateSelectedIngredientsDisplay(); };
+        pill.appendChild(removeBtn); selectedIngredientsContainer.appendChild(pill);
+      });
+    }
+    ingredientPills.forEach(p=> p.addEventListener('click', ()=>{ const ingredient = p.textContent; if(!selectedIngredients.includes(ingredient)){ selectedIngredients.push(ingredient); updateSelectedIngredientsDisplay(); } }));
+    addIngredientBtn?.addEventListener('click', ()=>{ const v = customIngredientInput.value.trim(); if(v && !selectedIngredients.includes(v)){ selectedIngredients.push(v); updateSelectedIngredientsDisplay(); customIngredientInput.value=''; } });
+
+    formulateButton?.addEventListener('click', ()=>{
+      const ingredients = selectedIngredients.join(', ');
+      const animalType = document.getElementById('animal-select').value;
+      if(!ingredients){ formulationResult.textContent = 'Selecione ao menos um ingrediente.'; return; }
+      const prompt = `Aja como um nutricionista animal. Ingredientes disponíveis: ${ingredients}. Sugira uma formulação básica para ${animalType}. Traga lista de ingredientes com proporções e um parágrafo explicativo em HTML simples.`;
+      callGeminiAPI(prompt, formulationResult);
+    });
+
+    // ================= Apresentação/observadores =================
+    const sections = document.querySelectorAll('.observable');
+    const sideNavLinks = document.querySelectorAll('#side-nav a');
+    const sectionObserver = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{ if(entry.isIntersecting){ sideNavLinks.forEach(link=>{ link.classList.remove('active'); if(link.getAttribute('href') === `#${entry.target.id}`) link.classList.add('active'); }); } });
+    }, { rootMargin: '-30% 0px -70% 0px', threshold: 0 });
+    sections.forEach(s=> sectionObserver.observe(s));
+
+    const faders = document.querySelectorAll('.fade-in');
+    const appearOnScroll = new IntersectionObserver((entries,obs)=>{ entries.forEach(entry=>{ if(!entry.isIntersecting) return; entry.target.classList.add('visible'); obs.unobserve(entry.target); }); }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+    faders.forEach(f=> appearOnScroll.observe(f));
+
+    // Utilitário para fallback
+    function msgNode(text){ const p=document.createElement('p'); p.className='text-center text-sm text-gray-500'; p.textContent = text; return p; }
+
+    // Inicializações
+    applyParamHighlights(currentFood);
+    initFoodChart();
+    initPreprocessChart();
+    initCalibChart();
+    initImpactChart();
+    calculateImpact();
+    updateInstrumentalDetails('ftnir');
+  });
+  </script>
+</body>
+</html>
